@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	netv1 "k8s.io/api/networking/v1"
@@ -36,12 +37,14 @@ const (
 	skipAnnotation = "i2g.dev/skip"
 )
 
-// IngressReconciler translates Ingress resources of a given class into
-// Gateway API ListenerSets and HTTPRoutes.
+// IngressReconciler translates Ingress resources of the configured classes
+// into Gateway API ListenerSets and HTTPRoutes.
 type IngressReconciler struct {
 	client.Client
 	Recorder record.EventRecorder
 
+	// IngressClass is a comma-separated list of IngressClass names to
+	// reconcile; empty considers every Ingress regardless of its class.
 	IngressClass           string
 	NamespaceSelector      labels.Selector
 	GatewayName            string
@@ -394,10 +397,23 @@ func (r *IngressReconciler) classMatches(ing *netv1.Ingress) bool {
 	if r.IngressClass == "" {
 		return true
 	}
+	name := ""
 	if ing.Spec.IngressClassName != nil {
-		return *ing.Spec.IngressClassName == r.IngressClass
+		name = *ing.Spec.IngressClassName
+	} else {
+		name = ing.Annotations[legacyIngressClassAnnotation]
 	}
-	return ing.Annotations[legacyIngressClassAnnotation] == r.IngressClass
+	if name == "" {
+		return false
+	}
+	// IngressClass is a comma-separated list; entries are trimmed so that
+	// " nginx , traefik" behaves like "nginx,traefik".
+	for _, class := range strings.Split(r.IngressClass, ",") {
+		if strings.TrimSpace(class) == name {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveBackendPort returns the numeric port of an Ingress service backend,

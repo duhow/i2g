@@ -70,9 +70,9 @@ func main() {
 	)
 
 	flag.StringVar(&ingressClass, "ingress-class", "",
-		"Name of the IngressClass to reconcile. Ingresses with a different class (spec.ingressClassName "+
-			"or the legacy kubernetes.io/ingress.class annotation) are ignored. Empty considers all "+
-			"Ingresses regardless of their class.")
+		"Comma-separated list of IngressClasses to reconcile. Ingresses with a different class "+
+			"(spec.ingressClassName or the legacy kubernetes.io/ingress.class annotation) are ignored. "+
+			"Empty considers all Ingresses regardless of their class.")
 	flag.StringVar(&namespaceSelector, "namespace-selector", "",
 		"Label selector restricting the namespaces whose Ingresses are reconciled, "+
 			"e.g. 'team=platform,env in (prod,staging)'. Empty selects all namespaces.")

@@ -1,9 +1,9 @@
 # i2g — Ingress to Gateway API controller
 
 A Kubernetes controller (built on [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime))
-that watches `networking.k8s.io/v1` **Ingress** resources of a configurable
-IngressClass in selected namespaces and translates each of them into Gateway API
-resources:
+that watches `networking.k8s.io/v1` **Ingress** resources of one or more
+configured IngressClasses in selected namespaces and translates each of them
+into Gateway API resources:
 
 - a **ListenerSet** (`gateway.networking.k8s.io/v1`) holding one HTTPS and one
   plain HTTP listener per `spec.tls` host, attached to a pre-existing,
@@ -46,7 +46,7 @@ fields it sets and converges drift automatically.
 
 | Flag | Required | Default | Description |
 |---|---|---|---|
-| `--ingress-class` | no | all classes | IngressClass to reconcile. Matched against `spec.ingressClassName`, falling back to the legacy `kubernetes.io/ingress.class` annotation. Empty considers all Ingresses in the watched/selected namespaces regardless of their class. |
+| `--ingress-class` | no | all classes | Comma-separated list of IngressClasses to reconcile. Each entry is matched against `spec.ingressClassName`, falling back to the legacy `kubernetes.io/ingress.class` annotation. Empty considers all Ingresses in the watched/selected namespaces regardless of their class. |
 | `--namespace-selector` | no | all namespaces | Label selector applied to **Namespace** labels, e.g. `team=platform,env in (prod,staging)`. Ingresses outside matching namespaces are ignored (and previously generated resources are removed when a namespace stops matching). Mutually exclusive with `--watch-namespaces`. |
 | `--watch-namespaces` | no | all namespaces | Comma-separated list of namespaces to watch/reconcile. Allows running with purely namespaced RBAC — in this mode the controller never reads Namespace objects. Mutually exclusive with `--namespace-selector`. |
 | `--gateway-name` | yes | – | Name of the Gateway the ListenerSets attach to and the HTTPRoutes reference as parent. |
@@ -336,6 +336,11 @@ helm install i2g oci://ghcr.io/speer/charts/i2g \
 [values.yaml](charts/i2g/values.yaml) for all options (namespace selector,
 listener ports, leader election, metrics, resources, …). RBAC and the
 ServiceAccount are created by the chart.
+
+`controller.ingressClass` accepts a comma-separated list, so one instance can
+reconcile several classes (e.g. a legacy class name alongside a migration
+class); with `ingressClass.create=true` the chart then creates one IngressClass
+per entry.
 
 The chart can be installed **multiple times per cluster** (e.g. one instance
 per Gateway or IngressClass): cluster-scoped resources and resources created

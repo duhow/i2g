@@ -169,6 +169,13 @@ func TestClassMatches(t *testing.T) {
 		{"empty class matches spec class", "", className("traefik"), true},
 		{"empty class matches annotation class", "", annotated("traefik"), true},
 		{"empty class matches classless ingress", "", newIngress(), true},
+		{"list matches first entry", "nginx,traefik", className("nginx"), true},
+		{"list matches second entry", "nginx,traefik", className("traefik"), true},
+		{"list mismatch", "nginx,traefik", className("contour"), false},
+		{"list tolerates spaces", " nginx , traefik", className("traefik"), true},
+		{"list matches annotation", "nginx,traefik", annotated("nginx"), true},
+		{"list vs classless ingress", "nginx,traefik", newIngress(), false},
+		{"empty list entries ignored", "nginx,,", className("nginx"), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
